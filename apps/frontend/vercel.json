@@ -2,7 +2,7 @@
   "version": 2,
   "builds": [{ "src": "public/**", "use": "@vercel/static" }],
   "routes": [
-    { "src": "/api/(.*)", "dest": "https://vamp.alwaysdata.net/api/$1" },
+    { "src": "/api/(.*)", "dest": "https://vampdrop.go.altare.global/$1" },
     { "src": "/f/(.*)", "dest": "/public/index.html" },
     { "src": "/delete/(.*)", "dest": "/public/index.html" },
     { "src": "/admin", "dest": "/public/index.html" },
