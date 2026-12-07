@@ -22,10 +22,33 @@ export function createApp(config) {
   app.set('trust proxy', config.trustProxy);
   const uploadAccess = createUploadAccess(config);
 
+  // ---------------------------------------------------------
+  // 1. MIDDLEWARE DE CORS (Añadido para peticiones directas a Altare)
+  // ---------------------------------------------------------
+  app.use((req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', 'https://vampdrop.vercel.app');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Upload-Token, X-Upload-Offset, X-CSRF-Token');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    
+    // Responder a las peticiones preflight (OPTIONS) de inmediato
+    if (req.method === 'OPTIONS') {
+      return res.sendStatus(200);
+    }
+    next();
+  });
+
+  // ---------------------------------------------------------
+  // 2. Middleware para reescribir URLs (quitar /api si sobra)
+  // ---------------------------------------------------------
   app.use((req, res, next) => {
     if (!/^\/api(?:\/|\?|$)/.test(req.url)) req.url = `/api${req.url}`;
     next();
   });
+
+  // ---------------------------------------------------------
+  // 3. Cabeceras de seguridad
+  // ---------------------------------------------------------
   app.use((req, res, next) => {
     res.set({
       'X-Content-Type-Options': 'nosniff',
@@ -36,10 +59,12 @@ export function createApp(config) {
     });
     next();
   });
+
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
   });
+
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
   app.get('/api/config', (req, res) =>
     res.json({
@@ -49,24 +74,25 @@ export function createApp(config) {
     }),
   );
   
-  // 1. El parser de JSON SIEMPRE debe ir antes de las rutas que lo usan.
+  // 4. El parser de JSON
   app.use(express.json({ limit: '8kb' }));
 
-  // 2. Registramos las rutas de la nube (si es cloud).
+  // 5. Rutas de la nube
   if (config.role === 'cloud') registerCloudSyncRoutes(app, store, config);
 
-    app.use('/api', (req, res, next) => {
+  // ---------------------------------------------------------
+  // 6. Validación de Cross-Site (Se mantiene, pero CORS ya pasó antes)
+  // ---------------------------------------------------------
+  app.use('/api', (req, res, next) => {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-      console.log('--- DEBUG CROSS-SITE ---');
-      console.log('Origin recibido:', req.headers.origin);
-      console.log('Origin esperado (config):', config.origin);
-      console.log('Sec-Fetch-Site:', req.headers['sec-fetch-site']);
-      
+      // Si el origen está vacío (peticiones internas o curl), lo dejamos pasar.
+      // Si hay origen y no es el configurado, lo bloqueamos.
       if (
         (req.headers.origin && req.headers.origin !== config.origin) ||
-        req.headers['sec-fetch-site'] === 'cross-site'
-      )
+        (req.headers['sec-fetch-site'] === 'cross-site' && req.headers.origin !== 'https://vampdrop.vercel.app')
+      ) {
         return next(httpError(403, 'Cross-site requests are not allowed.', 'cross_site'));
+      }
     }
     next();
   });
@@ -77,6 +103,7 @@ export function createApp(config) {
   uploadAccess.register(app);
   registerChunkRoutes(app, store, config);
   registerFileRoutes(app, store, config);
+  
   let cleaning;
   let storageReady = false;
   const runCleanup = () =>
@@ -90,6 +117,7 @@ export function createApp(config) {
     config.cleanupIntervalMs,
   );
   cleanupTimer.unref();
+  
   const ready = store.storage
     .init()
     .then(() => recoverSessions(store))
@@ -98,11 +126,14 @@ export function createApp(config) {
       return runCleanup();
     });
   ready.catch((err) => console.error('Startup cleanup failed:', err.message));
+  
   registerAdminRoutes(app, store, requireAdmin, runCleanup);
   registerBotRoutes(app, store, config, runCleanup); 
+  
   app.use('/api', (req, res) =>
     res.status(404).json({ error: 'API route not found.', code: 'route_not_found' }),
   );
+  
   app.use((err, req, res, next) => {
     req.resume();
     if (res.destroyed) return;
@@ -115,6 +146,7 @@ export function createApp(config) {
           : { error: 'Something went wrong. Please try again.', code: 'internal_error' },
       );
   });
+  
   let closed = false;
   return {
     app,
