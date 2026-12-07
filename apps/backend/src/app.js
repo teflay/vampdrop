@@ -56,15 +56,15 @@ export function createApp(config) {
   if (config.role === 'cloud') registerCloudSyncRoutes(app, store, config);
 
   app.use('/api', (req, res, next) => {
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-      if (
-        (req.headers.origin && req.headers.origin !== config.origin) ||
-        req.headers['sec-fetch-site'] === 'cross-site'
-      )
-        return next(httpError(403, 'Cross-site requests are not allowed.', 'cross_site'));
-    }
-    next();
-  });
+  // if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+  //   if (
+  //     (req.headers.origin && req.headers.origin !== config.origin) ||
+  //     req.headers['sec-fetch-site'] === 'cross-site'
+  //   )
+  //     return next(httpError(403, 'Cross-site requests are not allowed.', 'cross_site'));
+  // }
+  next();
+});
 
   const requireAdmin = registerAdminAuth(app, config);
   registerExternalRoutes(app, store, config, requireAdmin);
