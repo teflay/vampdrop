@@ -2,7 +2,13 @@
   "version": 2,
   "builds": [{ "src": "public/**", "use": "@vercel/static" }],
   "routes": [
-    { "src": "/api/(.*)", "dest": "https://vampdrop.go.altare.global/$1" },
+    { 
+      "src": "/api/(.*)", 
+      "dest": "https://vampdrop.go.altare.global/api/$1",
+      "headers": {
+        "Access-Control-Allow-Origin": "*"
+      }
+    },
     { "src": "/f/(.*)", "dest": "/public/index.html" },
     { "src": "/delete/(.*)", "dest": "/public/index.html" },
     { "src": "/admin", "dest": "/public/index.html" },
