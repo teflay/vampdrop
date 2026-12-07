@@ -55,16 +55,21 @@ export function createApp(config) {
   // 2. Registramos las rutas de la nube (si es cloud).
   if (config.role === 'cloud') registerCloudSyncRoutes(app, store, config);
 
-  app.use('/api', (req, res, next) => {
-  // if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-  //   if (
-  //     (req.headers.origin && req.headers.origin !== config.origin) ||
-  //     req.headers['sec-fetch-site'] === 'cross-site'
-  //   )
-  //     return next(httpError(403, 'Cross-site requests are not allowed.', 'cross_site'));
-  // }
-  next();
-});
+    app.use('/api', (req, res, next) => {
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      console.log('--- DEBUG CROSS-SITE ---');
+      console.log('Origin recibido:', req.headers.origin);
+      console.log('Origin esperado (config):', config.origin);
+      console.log('Sec-Fetch-Site:', req.headers['sec-fetch-site']);
+      
+      if (
+        (req.headers.origin && req.headers.origin !== config.origin) ||
+        req.headers['sec-fetch-site'] === 'cross-site'
+      )
+        return next(httpError(403, 'Cross-site requests are not allowed.', 'cross_site'));
+    }
+    next();
+  });
 
   const requireAdmin = registerAdminAuth(app, config);
   registerExternalRoutes(app, store, config, requireAdmin);
