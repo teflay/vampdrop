@@ -92,7 +92,7 @@ export async function upload(file, form, disposeThumbnail = () => {}) {
             api(sessionPath(context), {
               headers: sessionHeaders(context),
               signal: context.controller.signal,
-            }, context.base),
+            }), // <-- Corregido: eliminado context.base
           );
           context.offset = current.offset;
         }
@@ -239,7 +239,7 @@ export async function upload(file, form, disposeThumbnail = () => {}) {
         method: 'POST',
         headers: sessionHeaders(context),
         signal: context.controller.signal,
-      }, context.base);
+      }); // <-- Corregido: eliminado context.base
 
     let current = await retry(context, complete);
     const deadline = Date.now() + 10 * 60_000;
@@ -250,7 +250,7 @@ export async function upload(file, form, disposeThumbnail = () => {}) {
         api(sessionPath(context), {
           headers: sessionHeaders(context),
           signal: context.controller.signal,
-        }, context.base),
+        }), // <-- Corregido: eliminado context.base
       );
       if (current.error) throw new Error(errorText(current.error));
       if (current.state === 'uploading') current = await retry(context, complete);
