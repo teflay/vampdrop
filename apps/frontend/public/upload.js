@@ -74,7 +74,7 @@ export async function upload(file, form, disposeThumbnail = () => {}) {
   }
   if (!s.pcOnline && file.size > 0) status(t('upload.cloudStaging'));
 
-  const base = mustUsePc ? s.pcUrl : '';
+  const base = mustUsePc ? s.pcUrl : 'https://vampdrop.go.altare.global';
   const sessionPath = (ctx) => `${ctx.base}/api/uploads/sessions/${ctx.id}`;
   const sessionHeaders = (ctx) => ({ 'X-Upload-Token': ctx.token });
 
